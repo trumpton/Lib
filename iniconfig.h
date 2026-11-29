@@ -60,6 +60,16 @@ public:
     // [var] entries that were not used (for example, a built-in name)
     QStringList ignoredVariables() const { return problems ; }
 
+    // The path in a variable, fully normalised: the value of section/key with its variables expanded, \\ made into / on Windows,
+    // the . and .. parts resolved, and double and trailing separators removed.  "" when there is no value, or the path is a
+    // Windows UNC path (\\server\share), which is not supported on Windows.  A relative path stays relative (nothing is resolved
+    // against the current folder), and no check is made that the path exists.  See the notes at normalisedPath in iniconfig.cpp.
+    QString getPath(QString section, QString key) ;
+
+    // True when path is the folder named by section/key, or a file or folder inside it.  Both paths are normalised as getPath
+    // does.  The comparison is case-insensitive on Windows, and case-sensitive on Linux.  A path with no value gives false.
+    bool haspathroot(QString path, QString section, QString key) ;
+
 signals:
 
 public slots:

@@ -170,6 +170,48 @@ QString IniConfig::get(QString section, QString key)
     return values.value(section + "/" + key) ;
 }
 
+// The normalised form of a path (see IniConfig::getPath).  On Windows both \\ and / are directory separators, so \\ is made
+// into /.  On Linux \\ is an ordinary character in a name, and is kept.  QDir::cleanPath resolves . and .. and removes double
+// and trailing separators.  A Windows UNC path (starting with two separators) is not supported on Windows, and gives "".
+static QString normalisedPath(QString path)
+{
+    if (path.isEmpty()) return QString() ;
+#ifdef Q_OS_WIN
+    path.replace("\\", "/") ;
+    if (path.startsWith("//")) return QString() ;
+#endif
+    // Spaces at the end (kept only when quoted in the ini file) are not part of the path: they are set aside, the path is
+    // cleaned, and they are put back.  So "c:/program files/ " gives "c:/program files ".
+    int end = path.length() ;
+    while (end>0 && path.at(end-1)==' ') end-- ;
+    QString trailing = path.mid(end) ;
+    QString cleaned = QDir::cleanPath(path.left(end)) ;
+    if (cleaned.isEmpty() || cleaned==".") return QString() ;
+    return cleaned + trailing ;
+}
+
+QString IniConfig::getPath(QString section, QString key)
+{
+    return normalisedPath(get(section, key)) ;
+}
+
+bool IniConfig::haspathroot(QString path, QString section, QString key)
+{
+    QString root = getPath(section, key) ;
+    QString candidate = normalisedPath(path) ;
+    if (root.isEmpty() || candidate.isEmpty()) return false ;
+
+    // The folder itself, or anything below it.  A root such as / already ends in a separator.
+#ifdef Q_OS_WIN
+    Qt::CaseSensitivity sensitivity = Qt::CaseInsensitive ;
+#else
+    Qt::CaseSensitivity sensitivity = Qt::CaseSensitive ;
+#endif
+    if (candidate.compare(root, sensitivity)==0) return true ;
+    QString prefix = root.endsWith("/") ? root : root + "/" ;
+    return candidate.startsWith(prefix, sensitivity) ;
+}
+
 
 bool IniConfig::isset(QString section, QString key)
 {
