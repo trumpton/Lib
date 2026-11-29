@@ -235,7 +235,7 @@ QString IniConfig::standardisePath(QString path)
 
 QString IniConfig::getPath(QString section, QString key)
 {
-    // A key that is not in the file has no path.  A key that is in the file, but blank, is the home folder.
+    // A key that is not in the file gives "" (as get does for a missing key).  A key that is in the file, but blank, is the home folder.
     if (!values.contains(section + "/" + key)) return QString() ;
     return standardisePath(get(section, key)) ;
 }

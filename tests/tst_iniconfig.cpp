@@ -22,7 +22,7 @@ private slots:
     void initTestCase() ;
     void cleanupTestCase() ;
 
-    // standardisePath, directly (private, so the bench is a friend of IniConfig)
+    // standardisePath, directly
     void standardisePathDirectly_data() ;                // SP-001
     void standardisePathDirectly() ;
 

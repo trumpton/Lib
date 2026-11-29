@@ -31,12 +31,6 @@ private:
 
     void parseOnLoad() ;
 
-    // The standard form of a path: see the notes at IniConfig::standardisePath in iniconfig.cpp.  Private, so every caller
-    // goes through getPath or hasPathRoot.
-    static QString standardisePath(QString path) ;
-
-    friend class TestIniConfigPaths ;
-
 public:
     IniConfig() ;
     ~IniConfig() ;
@@ -48,6 +42,11 @@ private:
 
 public:
     bool init(QString inifile);
+
+    // The standard form of a path, for any program: an absolute path, with the rules in the notes at IniConfig::standardisePath
+    // in iniconfig.cpp.  A blank path is the user's home folder, and a relative path is taken from it.  getPath and hasPathRoot
+    // use it.  Nothing is checked to exist.
+    static QString standardisePath(QString path) ;
     QString& canonicalPath() ;
     QString get(QString key) ;
     bool isset(QString key) ;
@@ -67,7 +66,7 @@ public:
     // [var] entries that were not used (for example, a built-in name)
     QStringList ignoredVariables() const { return problems ; }
 
-    // The path in a variable, in its standard form, which is always absolute.  The variables are expanded first.  A blank value
+    // The path in a variable, in its standard form (standardisePath), which is always absolute.  The variables are expanded first.  A blank value
     // is the user's home folder, and a relative path is taken from it.  On Windows \\ is made into /, and the ... shortcut (for
     // ..\..) is not supported: a path with a ... part gives "".  The . and .. parts are resolved, and a .. never goes above the
     // root (/, X:/, //server/share, or proto://server/share).  Doubled and trailing separators are removed, and spaces at the end

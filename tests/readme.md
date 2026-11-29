@@ -5,8 +5,8 @@
 Run with `tests/run-iniconfig-tests.sh`. It writes its own ini file in a temporary folder, and prints the release of the Lib
 it tested as its first line. Needs Qt 6 (QtCore, QtWidgets, QtTest).
 
-`IniConfig::getPath(section, key)`, `IniConfig::hasPathRoot(path, section, key)` and the private `IniConfig::standardisePath`
-(iniconfig.h; the bench is a friend of IniConfig, so it can call standardisePath directly).
+`IniConfig::getPath(section, key)`, `IniConfig::hasPathRoot(path, section, key)` and and the public `IniConfig::standardisePath`
+(iniconfig.h).
 
 | ID | Test | What it checks |
 |---|---|---|

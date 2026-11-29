@@ -26,7 +26,7 @@ Both paths are in their standard form. The case rule comes from `path`:
 
 The path part of a UNC path or a URL is always case-sensitive, except as above.
 
-The standard form itself (`standardisePath`) is private. Programs use `getPath` and `hasPathRoot`. A blank path given to
+`IniConfig::standardisePath(path)` is the standard form of any path, and any program can use it. A blank path given to
 `hasPathRoot` is never inside anything.
 
 The tests are in `tests/`, run with `tests/run-iniconfig-tests.sh`.
