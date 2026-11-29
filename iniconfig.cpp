@@ -288,7 +288,8 @@ static QString folded(const QString &path, CaseRule rule)
 
 bool IniConfig::hasPathRoot(QString path, QString section, QString key)
 {
-    // A blank path is not a path inside anything
+    // A key that is not in the file has no folder, and a blank path is not a path inside anything
+    if (!values.contains(section + "/" + key)) return false ;
     if (path.trimmed().isEmpty()) return false ;
     QString root = getPath(section, key) ;
     QString candidate = standardisePath(path) ;

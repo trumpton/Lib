@@ -50,6 +50,7 @@ private slots:
     void dotPartsAreResolvedBeforeTheTest() ;            // HR-004
     void rootVariableMatchesEveryAbsolutePath() ;        // HR-005
     void blankPathOrMissingVariableIsFalse() ;           // HR-006
+    void missingKeyIsFalse() ;                           // HR-013
     void driveRootIsCaseInsensitive() ;                  // HR-007
     void backslashAndSlashOnWindows() ;                  // HR-008
     void linuxUncHasOnlyTheServerInLowerCase() ;         // HR-009
@@ -269,6 +270,13 @@ void TestIniConfigPaths::blankPathOrMissingVariableIsFalse()
     QVERIFY(!ini.hasPathRoot("/home/steve/AccessibleApps/EasyNotepad/note.enctxt", "database", "nothere")) ;
     QVERIFY(ini.hasPathRoot(QDir::homePath() + "/note.txt", "database", "blank")) ;
     QVERIFY(!ini.hasPathRoot("/home/steve/AccessibleApps/EasyNotepad/note.enctxt", "database", "blank")) ;
+}
+
+void TestIniConfigPaths::missingKeyIsFalse()
+{
+    // A key that is not in the file, even for a path that would otherwise be inside the home folder
+    QVERIFY(!ini.hasPathRoot(QDir::homePath() + "/note.txt", "database", "nothere")) ;
+    QVERIFY(!ini.hasPathRoot("/", "nosection", "path")) ;
 }
 
 void TestIniConfigPaths::driveRootIsCaseInsensitive()
