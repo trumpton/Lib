@@ -28,6 +28,12 @@ void ATextEdit::keyPressEvent(QKeyEvent *event)
     bool selected=false ;
     int key = event->key() ;
 
+    // A read-only box moves its cursor with the arrow keys only when its text can be selected by the keyboard.
+    // setReadOnly resets that setting, so it is set here, on the key press, rather than in the constructor.
+    if ((textInteractionFlags() & Qt::TextSelectableByKeyboard)==0) {
+        setTextInteractionFlags(textInteractionFlags() | Qt::TextSelectableByKeyboard) ;
+    }
+
     QTextCursor cursor = this->textCursor() ;
 
     if (event->type() == QKeyEvent::KeyPress) {
