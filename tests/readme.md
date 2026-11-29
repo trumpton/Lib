@@ -10,14 +10,14 @@ it tested as its first line. Needs Qt 6 (QtCore, QtWidgets, QtTest).
 
 | ID | Test | What it checks |
 |---|---|---|
-| SP-001 | standardisePathDirectly | the standard form, on its own: `.` and `..`, doubled and trailing separators, the root, a `..` above the root stopping at the root (`/`, `C:/`, `//server/path`, `smb://server/share`), spaces at the end, blank, relative paths, and on Windows `\` and `...` |
+| SP-001 | standardisePathDirectly | the standard form, on its own, always absolute: a blank path and `./` are the home folder; a relative path is taken from the home folder (including `..` going up from it); `.` and `..`, doubled and trailing separators, the root, a `..` above the root stopping at the root (`/`, `C:/`, `//server/path`, `smb://server/share`), spaces at the end; and on Windows `\` and `...` |
 | IC-001 | resolvesDotAndDotDot | `.` and `..` parts are resolved |
 | IC-002 | removesDoubleAndTrailingSeparators | doubled and trailing `/` are removed |
 | IC-003 | rootIsKept | the root `/` is not removed |
-| IC-004 | missingOrBlankGivesBlank | a missing or blank value gives `""` |
+| IC-004 | missingOrBlankGivesBlank | a blank value is the home folder; a key that is not in the file gives `""` |
 | IC-005 | variablesAreExpanded | `$(DB)/EasyNotepad` is expanded before the path is standardised |
 | IC-006 | spacesAtTheEndAreKept | `"/home/steve/with space/ "` gives `/home/steve/with space ` |
-| IC-007 | relativePathStaysRelative | a relative path stays relative |
+| IC-007 | relativePathStaysRelative | a relative path is taken from the home folder, so it is absolute |
 | IC-008 | backslashIsANameCharacterOnLinux | on Linux `\` is a character in a name, not a separator |
 | IC-009 | uncPathIsKept | `//Server/Share/EasyNotepad/` gives `//Server/Share/EasyNotepad` on both systems |
 | IC-010 | urlPathIsKept | `smb://Server/Share/EasyNotepad/` gives `smb://Server/Share/EasyNotepad` on both systems |
@@ -28,8 +28,8 @@ it tested as its first line. Needs Qt 6 (QtCore, QtWidgets, QtTest).
 | HR-002 | notInsideASiblingWithAMatchingPrefix | `EasyNotepadOld` is not inside `EasyNotepad` |
 | HR-003 | caseIsSensitiveForAnOrdinaryPath | an ordinary path is case-sensitive, on Windows and on Linux |
 | HR-004 | dotPartsAreResolvedBeforeTheTest | `..` and `.` in the path are resolved before the test |
-| HR-005 | rootVariableMatchesEveryAbsolutePath | a variable of `/` matches every absolute path, and no relative path |
-| HR-006 | blankPathOrMissingVariableIsFalse | a blank path, a missing variable, or a blank variable gives false |
+| HR-005 | rootVariableMatchesEveryAbsolutePath | a variable of `/` matches every absolute path, and a relative path (taken from the home folder) |
+| HR-006 | blankPathOrMissingVariableIsFalse | a blank path gives false; a missing variable gives false; a blank variable is the home folder, so a file in it matches |
 | HR-007 | driveRootIsCaseInsensitive | a drive path is compared in lower case, on both systems |
 | HR-008 | backslashAndSlashOnWindows | Windows: `\` matches; Linux: `\` is a name character, so it does not match |
 | HR-009 | linuxUncHasOnlyTheServerInLowerCase | Linux: the server is case-insensitive, the share and the folders are not |

@@ -6,6 +6,7 @@
 #include <QtTest/QtTest>
 #include <QTemporaryDir>
 #include <QFile>
+#include <QDir>
 #include <QTextStream>
 
 #include "iniconfig.h"
@@ -93,17 +94,19 @@ void TestIniConfigPaths::cleanupTestCase()
 
 void TestIniConfigPaths::standardisePathDirectly_data()
 {
+    // The expected values for a blank or relative path depend on the user's home folder, so they are worked out here
+    const QString home = QDir::homePath() ;
     QTest::addColumn<QString>("path") ;
     QTest::addColumn<QString>("expected") ;
+    QTest::newRow("blank is the home folder") << "" << home ;
+    QTest::newRow("only dot is the home folder") << "./" << home ;
+    QTest::newRow("relative is taken from the home folder") << "AccessibleApps/../Notes" << home + "/Notes" ;
+    QTest::newRow("relative with dot-dot goes up from the home folder") << "../a" << QDir::cleanPath(home + "/../a") ;
     QTest::newRow("dot and dot-dot") << "/home/steve/../steve/./AccessibleApps/" << "/home/steve/AccessibleApps" ;
     QTest::newRow("doubled") << "/home//steve///AccessibleApps" << "/home/steve/AccessibleApps" ;
     QTest::newRow("root") << "/" << "/" ;
     QTest::newRow("dot-dot above the root stops at the root") << "/home/../../.." << "/" ;
     QTest::newRow("spaces at the end") << "/home/steve/with space/ " << "/home/steve/with space " ;
-    QTest::newRow("blank") << "" << "" ;
-    QTest::newRow("only dot") << "./" << "" ;
-    QTest::newRow("relative") << "AccessibleApps/../Notes" << "Notes" ;
-    QTest::newRow("relative keeps a leading dot-dot") << "../a" << "../a" ;
     QTest::newRow("drive root") << "C:/" << "C:/" ;
     QTest::newRow("drive dot-dot stops at the drive root") << "C:/a/../../../b" << "C:/b" ;
     QTest::newRow("UNC root") << "//server/path" << "//server/path" ;
@@ -116,7 +119,7 @@ void TestIniConfigPaths::standardisePathDirectly_data()
     QTest::newRow("dot-dot-dot is not supported") << "a/.../b" << "" ;
 #else
     QTest::newRow("backslash is a name character") << "/home/a\\b/" << "/home/a\\b" ;
-    QTest::newRow("dot-dot-dot is a name") << "a/.../b" << "a/.../b" ;
+    QTest::newRow("dot-dot-dot is a name") << "a/.../b" << home + "/a/.../b" ;
 #endif
 }
 
@@ -154,7 +157,8 @@ void TestIniConfigPaths::rootIsKept()
 
 void TestIniConfigPaths::missingOrBlankGivesBlank()
 {
-    QCOMPARE(ini.getPath("database", "blank"), QString()) ;
+    // A blank value is the home folder; a key that is not in the file has no path
+    QCOMPARE(ini.getPath("database", "blank"), QDir::homePath()) ;
     QCOMPARE(ini.getPath("database", "nothere"), QString()) ;
 }
 
@@ -170,7 +174,8 @@ void TestIniConfigPaths::spacesAtTheEndAreKept()
 
 void TestIniConfigPaths::relativePathStaysRelative()
 {
-    QCOMPARE(ini.getPath("database", "relative"), QString("AccessibleApps/EasyNotepad")) ;
+    // A relative path is taken from the home folder, so it is absolute
+    QCOMPARE(ini.getPath("database", "relative"), QDir::homePath() + "/AccessibleApps/EasyNotepad") ;
 }
 
 void TestIniConfigPaths::backslashIsANameCharacterOnLinux()
@@ -201,8 +206,9 @@ void TestIniConfigPaths::backslashUncIsASeparatedPathOnWindows()
     QCOMPARE(ini.getPath("database", "uncback"), QString("//server/share/EasyNotepad")) ;
     QCOMPARE(ini.getPath("database", "winpath"), QString("c:/program files")) ;
 #else
-    QCOMPARE(ini.getPath("database", "uncback"), QString("\\\\server\\share\\EasyNotepad")) ;
-    QCOMPARE(ini.getPath("database", "winpath"), QString("c:\\program files\\")) ;
+    // On Linux the backslashes are name characters, and the path is relative, so it is taken from the home folder
+    QCOMPARE(ini.getPath("database", "uncback"), QDir::homePath() + "/\\\\server\\share\\EasyNotepad") ;
+    QCOMPARE(ini.getPath("database", "winpath"), QDir::homePath() + "/c:\\program files\\") ;
 #endif
 }
 
@@ -211,7 +217,7 @@ void TestIniConfigPaths::dotDotDotIsNotSupportedOnWindows()
 #ifdef Q_OS_WIN
     QCOMPARE(ini.getPath("database", "dots"), QString()) ;
 #else
-    QCOMPARE(ini.getPath("database", "dots"), QString("a/.../b")) ;
+    QCOMPARE(ini.getPath("database", "dots"), QDir::homePath() + "/a/.../b") ;
 #endif
 }
 
@@ -251,13 +257,17 @@ void TestIniConfigPaths::dotPartsAreResolvedBeforeTheTest()
 void TestIniConfigPaths::rootVariableMatchesEveryAbsolutePath()
 {
     QVERIFY(ini.hasPathRoot("/any/where/file.txt", "database", "root")) ;
-    QVERIFY(!ini.hasPathRoot("relative/file.txt", "database", "root")) ;
+    // A relative path is taken from the home folder, which is below the root
+    QVERIFY(ini.hasPathRoot("relative/file.txt", "database", "root")) ;
 }
 
 void TestIniConfigPaths::blankPathOrMissingVariableIsFalse()
 {
+    // A blank path is never inside anything; a missing variable has no folder; a blank variable is the home folder
     QVERIFY(!ini.hasPathRoot("", "database", "path")) ;
+    QVERIFY(!ini.hasPathRoot("   ", "database", "path")) ;
     QVERIFY(!ini.hasPathRoot("/home/steve/AccessibleApps/EasyNotepad/note.enctxt", "database", "nothere")) ;
+    QVERIFY(ini.hasPathRoot(QDir::homePath() + "/note.txt", "database", "blank")) ;
     QVERIFY(!ini.hasPathRoot("/home/steve/AccessibleApps/EasyNotepad/note.enctxt", "database", "blank")) ;
 }
 

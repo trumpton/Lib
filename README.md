@@ -13,7 +13,8 @@ Accessible Library for Qt Applications
   ordinary name.
 - **Trailing and doubled separators** are removed. Spaces at the end of a quoted value are kept, and the separator before them is
   removed.
-- **A relative path** stays relative. Nothing is checked to exist.
+- **The result is absolute.** A blank value is the user's home folder, and a relative path is taken from the home folder. A key
+  that is not in the file gives `""`. Nothing is checked to exist.
 
 `IniConfig::hasPathRoot(path, section, key)` is true when `path` is the folder named by the variable, or a file or folder inside it.
 Both paths are in their standard form. The case rule comes from `path`:
@@ -25,6 +26,7 @@ Both paths are in their standard form. The case rule comes from `path`:
 
 The path part of a UNC path or a URL is always case-sensitive, except as above.
 
-The standard form itself (`standardisePath`) is private. Programs use `getPath` and `hasPathRoot`.
+The standard form itself (`standardisePath`) is private. Programs use `getPath` and `hasPathRoot`. A blank path given to
+`hasPathRoot` is never inside anything.
 
 The tests are in `tests/`, run with `tests/run-iniconfig-tests.sh`.

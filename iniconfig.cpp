@@ -188,13 +188,13 @@ static void splitRoot(const QString &path, QString &prefix, QString &rest)
     else { prefix.clear() ; rest = path ; }
 }
 
-// The standard form of a path (see IniConfig::getPath).  On Windows \ is made into /, and the ... shortcut for ..\.. is not
-// supported, so a path with a ... part gives "".  On Linux \ is an ordinary character in a name.  The . and .. parts are
+// The standard form of a path (see IniConfig::getPath).  The result is always an absolute path.  On Windows \\ is made into /,
+// and the ... shortcut for ..\\.. is not supported, so a path with a ... part gives "".  On Linux \\ is an ordinary character in a
+// name.  A blank path is the user's home folder, and a relative path is taken from the home folder.  The . and .. parts are
 // resolved, and a .. never goes above the root.  Doubled and trailing separators are removed.  Spaces at the end (kept when a
-// value is quoted) are kept, and the separator before them is removed.  "" for a blank path.  A relative path stays relative.
+// value is quoted) are kept, and the separator before them is removed.
 QString IniConfig::standardisePath(QString path)
 {
-    if (path.isEmpty()) return QString() ;
 #ifdef Q_OS_WIN
     path.replace("\\", "/") ;
     for (const QString &part : path.split("/")) {
@@ -204,16 +204,22 @@ QString IniConfig::standardisePath(QString path)
     int end = path.length() ;
     while (end>0 && path.at(end-1)==' ') end-- ;
     QString trailing = path.mid(end) ;
+    QString core = path.left(end) ;
+
+    // A blank path is the home folder
+    if (core.isEmpty()) return QDir::homePath() ;
 
     QString prefix, rest ;
-    splitRoot(path.left(end), prefix, rest) ;
+    splitRoot(core, prefix, rest) ;
+
+    // A relative path is taken from the home folder (which is absolute, so this does not repeat)
+    if (prefix.isEmpty()) return standardisePath(QDir::homePath() + "/" + core) + trailing ;
 
     QStringList stack ;
     for (const QString &part : rest.split("/", Qt::SkipEmptyParts)) {
         if (part==".") continue ;
         if (part=="..") {
-            if (!stack.isEmpty() && stack.last()!="..") stack.removeLast() ;
-            else if (prefix.isEmpty()) stack << ".." ;
+            if (!stack.isEmpty()) stack.removeLast() ;
             // Otherwise the .. is above the root, and there is nothing to go back to
             continue ;
         }
@@ -222,15 +228,15 @@ QString IniConfig::standardisePath(QString path)
 
     QString body = stack.join("/") ;
     QString result ;
-    if (prefix.isEmpty()) result = body ;
-    else if (prefix.endsWith("/")) result = prefix + body ;
+    if (prefix.endsWith("/")) result = prefix + body ;
     else result = body.isEmpty() ? prefix : prefix + "/" + body ;
-    if (result.isEmpty() || result==".") return QString() ;
     return result + trailing ;
 }
 
 QString IniConfig::getPath(QString section, QString key)
 {
+    // A key that is not in the file has no path.  A key that is in the file, but blank, is the home folder.
+    if (!values.contains(section + "/" + key)) return QString() ;
     return standardisePath(get(section, key)) ;
 }
 
@@ -282,6 +288,8 @@ static QString folded(const QString &path, CaseRule rule)
 
 bool IniConfig::hasPathRoot(QString path, QString section, QString key)
 {
+    // A blank path is not a path inside anything
+    if (path.trimmed().isEmpty()) return false ;
     QString root = getPath(section, key) ;
     QString candidate = standardisePath(path) ;
     if (root.isEmpty() || candidate.isEmpty()) return false ;

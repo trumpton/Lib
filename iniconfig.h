@@ -67,15 +67,15 @@ public:
     // [var] entries that were not used (for example, a built-in name)
     QStringList ignoredVariables() const { return problems ; }
 
-    // The path in a variable, in its standard form.  The variables are expanded first.  On Windows \\ is made into /, and the
-    // ... shortcut (for ..\..) is not supported: a path with a ... part gives "".  The . and .. parts are resolved, and a ..
-    // never goes above the root (/, X:/, //server/share, or proto://server/share).  Doubled and trailing separators are removed,
-    // and spaces at the end of a quoted value are kept.  A relative path stays relative.  "" when there is no value, or the value
-    // is blank.  Nothing is checked to exist.
+    // The path in a variable, in its standard form, which is always absolute.  The variables are expanded first.  A blank value
+    // is the user's home folder, and a relative path is taken from it.  On Windows \\ is made into /, and the ... shortcut (for
+    // ..\..) is not supported: a path with a ... part gives "".  The . and .. parts are resolved, and a .. never goes above the
+    // root (/, X:/, //server/share, or proto://server/share).  Doubled and trailing separators are removed, and spaces at the end
+    // of a quoted value are kept.  "" when the key is not in the file.  Nothing is checked to exist.
     QString getPath(QString section, QString key) ;
 
     // True when path is the folder named by section/key, or a file or folder inside it.  Both paths are in their standard form
-    // (see getPath).  The case rule comes from path: normally the comparison is case-sensitive, on Windows and on Linux.  A
+    // (see getPath).  A blank path gives false.  The case rule comes from path: normally the comparison is case-sensitive, on Windows and on Linux.  A
     // drive path (X:/) or a Windows UNC path (//server/share) is compared in lower case throughout; a Linux UNC path has only
     // its server in lower case; and a URL (proto://server/share) has its proto and server in lower case.  The path part of a
     // URL or UNC path is case-sensitive.
