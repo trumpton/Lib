@@ -51,6 +51,7 @@ private slots:
     void rootVariableMatchesEveryAbsolutePath() ;        // HR-005
     void blankPathOrMissingVariableIsFalse() ;           // HR-006
     void missingKeyIsFalse() ;                           // HR-013
+    void folderGivenAsAPath() ;                          // HR-014
     void driveRootIsCaseInsensitive() ;                  // HR-007
     void backslashAndSlashOnWindows() ;                  // HR-008
     void linuxUncHasOnlyTheServerInLowerCase() ;         // HR-009
@@ -277,6 +278,17 @@ void TestIniConfigPaths::missingKeyIsFalse()
     // A key that is not in the file, even for a path that would otherwise be inside the home folder
     QVERIFY(!ini.hasPathRoot(QDir::homePath() + "/note.txt", "database", "nothere")) ;
     QVERIFY(!ini.hasPathRoot("/", "nosection", "path")) ;
+}
+
+void TestIniConfigPaths::folderGivenAsAPath()
+{
+    QVERIFY(IniConfig::hasPathRoot("/home/steve/AccessibleApps/EasyNotepad/n.enctxt", "/home/steve/AccessibleApps/EasyNotepad")) ;
+    QVERIFY(IniConfig::hasPathRoot("/home/steve/AccessibleApps/EasyNotepad", "/home/steve/AccessibleApps/EasyNotepad/")) ;
+    QVERIFY(!IniConfig::hasPathRoot("/home/steve/AccessibleApps/EasyNotepadOld/n", "/home/steve/AccessibleApps/EasyNotepad")) ;
+    QVERIFY(!IniConfig::hasPathRoot("/home/steve/AccessibleApps/EasyNotepad/n", "")) ;
+    QVERIFY(!IniConfig::hasPathRoot("", "/home/steve")) ;
+    // The root is standardised too: a .. in it is resolved
+    QVERIFY(IniConfig::hasPathRoot("/home/steve/x", "/home/other/../steve")) ;
 }
 
 void TestIniConfigPaths::driveRootIsCaseInsensitive()

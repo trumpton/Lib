@@ -36,6 +36,7 @@ it tested as its first line. Needs Qt 6 (QtCore, QtWidgets, QtTest).
 | HR-010 | urlHasProtoAndServerInLowerCase | a URL has its proto and server case-insensitive, and its share case-sensitive |
 | HR-011 | windowsUncIsCaseInsensitive | Windows: a UNC path is compared in lower case; Linux: only the server is |
 | HR-013 | missingKeyIsFalse | a key that is not in the file gives false, whatever the path |
+| HR-014 | folderGivenAsAPath | `hasPathRoot(path, root)`: a folder given as a path; a blank root or path gives false; the root is standardised |
 | HR-012 | dotDotDotNeverMatchesOnWindows | Windows: a path with a `...` part does not match |
 
 The Windows-only cases are compiled in on Windows only. They are not run on Linux, and must be run on Windows before the Windows

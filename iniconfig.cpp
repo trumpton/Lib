@@ -286,22 +286,28 @@ static QString folded(const QString &path, CaseRule rule)
     }
 }
 
-bool IniConfig::hasPathRoot(QString path, QString section, QString key)
+bool IniConfig::hasPathRoot(QString path, QString root)
 {
-    // A key that is not in the file has no folder, and a blank path is not a path inside anything
-    if (!values.contains(section + "/" + key)) return false ;
-    if (path.trimmed().isEmpty()) return false ;
-    QString root = getPath(section, key) ;
+    // A blank path, or a blank root, is not inside anything
+    if (path.trimmed().isEmpty() || root.trimmed().isEmpty()) return false ;
+    QString rootstd = standardisePath(root) ;
     QString candidate = standardisePath(path) ;
-    if (root.isEmpty() || candidate.isEmpty()) return false ;
+    if (rootstd.isEmpty() || candidate.isEmpty()) return false ;
 
-    // The case rule comes from the path given.  Both paths are folded by it, and then compared: the folder itself, or inside it.
+    // The case rule comes from path.  Both paths are folded by it, and then compared: the folder itself, or inside it.
     CaseRule rule = caseRuleOf(candidate) ;
-    QString foldedroot = folded(root, rule) ;
+    QString foldedroot = folded(rootstd, rule) ;
     QString foldedcandidate = folded(candidate, rule) ;
     if (foldedcandidate==foldedroot) return true ;
     QString prefix = foldedroot.endsWith("/") ? foldedroot : foldedroot + "/" ;
     return foldedcandidate.startsWith(prefix) ;
+}
+
+bool IniConfig::hasPathRoot(QString path, QString section, QString key)
+{
+    // A key that is not in the file has no folder, so nothing is inside it
+    if (!values.contains(section + "/" + key)) return false ;
+    return hasPathRoot(path, getPath(section, key)) ;
 }
 
 

@@ -80,6 +80,10 @@ public:
     // URL or UNC path is case-sensitive.
     bool hasPathRoot(QString path, QString section, QString key) ;
 
+    // The same test, for a folder given as a path (for example from the program, rather than the ini file).  A blank root, or
+    // a blank path, gives false.
+    static bool hasPathRoot(QString path, QString root) ;
+
 signals:
 
 public slots:
