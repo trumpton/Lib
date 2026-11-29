@@ -35,6 +35,13 @@ public:
     IniConfig() ;
     ~IniConfig() ;
 
+    // The standard form of a path, for any program that compares or reads paths.  Used by getPath and hasPathRoot.  On Windows \\
+    // is made into / (both are separators there), and a UNC path (\\server\share) is not supported and gives "".  On Linux \\ is
+    // kept.  The . and .. parts are resolved, and doubled and trailing separators removed.  Spaces at the end (kept when quoted) are
+    // kept, and the separator before them removed.  "" for a blank path.  Nothing is checked to exist, and a relative path stays
+    // relative.
+    static QString standardisePath(QString path) ;
+
 private:
     // Unused copy construct
     IniConfig(const IniConfig &other) ;

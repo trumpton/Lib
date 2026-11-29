@@ -9,6 +9,7 @@ it tested as its first line. Needs Qt 6 (QtCore, QtWidgets, QtTest).
 
 | ID | Test | What it checks |
 |---|---|---|
+| SP-001 | standardisePathDirectly | `IniConfig::standardisePath` on its own: `.`, `..`, doubled and trailing separators, the root, spaces at the end, blank, and relative paths |
 | IC-001 | resolvesDotAndDotDot | `.` and `..` parts are resolved |
 | IC-002 | removesDoubleAndTrailingSeparators | doubled and trailing `/` are removed |
 | IC-003 | rootIsKept | the root `/` is not removed |

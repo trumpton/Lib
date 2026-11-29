@@ -170,10 +170,7 @@ QString IniConfig::get(QString section, QString key)
     return values.value(section + "/" + key) ;
 }
 
-// The normalised form of a path (see IniConfig::getPath).  On Windows both \\ and / are directory separators, so \\ is made
-// into /.  On Linux \\ is an ordinary character in a name, and is kept.  QDir::cleanPath resolves . and .. and removes double
-// and trailing separators.  A Windows UNC path (starting with two separators) is not supported on Windows, and gives "".
-static QString normalisedPath(QString path)
+QString IniConfig::standardisePath(QString path)
 {
     if (path.isEmpty()) return QString() ;
 #ifdef Q_OS_WIN
@@ -192,13 +189,13 @@ static QString normalisedPath(QString path)
 
 QString IniConfig::getPath(QString section, QString key)
 {
-    return normalisedPath(get(section, key)) ;
+    return standardisePath(get(section, key)) ;
 }
 
 bool IniConfig::hasPathRoot(QString path, QString section, QString key)
 {
     QString root = getPath(section, key) ;
-    QString candidate = normalisedPath(path) ;
+    QString candidate = standardisePath(path) ;
     if (root.isEmpty() || candidate.isEmpty()) return false ;
 
     // The folder itself, or anything below it.  A root such as / already ends in a separator.

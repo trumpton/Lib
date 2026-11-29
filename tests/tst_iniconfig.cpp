@@ -36,6 +36,8 @@ private slots:
 #endif
 
     // hasPathRoot
+    void standardisePathDirectly_data() ;                // SP-001
+    void standardisePathDirectly() ;
     void insideTheFolder_data() ;                        // HR-001
     void insideTheFolder() ;
     void notInsideASiblingWithAMatchingPrefix() ;        // HR-002
@@ -145,6 +147,26 @@ void TestIniConfigPaths::windowsUncIsNotSupported()
     QCOMPARE(ini.getPath("database", "uncsite"), QString()) ;
 }
 #endif
+
+void TestIniConfigPaths::standardisePathDirectly_data()
+{
+    QTest::addColumn<QString>("path") ;
+    QTest::addColumn<QString>("expected") ;
+    QTest::newRow("dot and dot-dot") << "/home/steve/../steve/./AccessibleApps/" << "/home/steve/AccessibleApps" ;
+    QTest::newRow("doubled") << "/home//steve///AccessibleApps" << "/home/steve/AccessibleApps" ;
+    QTest::newRow("root") << "/" << "/" ;
+    QTest::newRow("spaces at the end") << "/home/steve/with space/ " << "/home/steve/with space " ;
+    QTest::newRow("blank") << "" << "" ;
+    QTest::newRow("only dot") << "./" << "" ;
+    QTest::newRow("relative") << "AccessibleApps/../Notes" << "Notes" ;
+}
+
+void TestIniConfigPaths::standardisePathDirectly()
+{
+    QFETCH(QString, path) ;
+    QFETCH(QString, expected) ;
+    QCOMPARE(IniConfig::standardisePath(path), expected) ;
+}
 
 void TestIniConfigPaths::insideTheFolder_data()
 {

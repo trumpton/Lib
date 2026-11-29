@@ -15,5 +15,8 @@ Accessible Library for Qt Applications
 `IniConfig::hasPathRoot(path, section, key)` returns true when `path`, normalised the same way, is the folder named by the
 variable or a file or folder inside it. It is case-insensitive on Windows and case-sensitive on Linux.
 
+`IniConfig::standardisePath(path)` is the standard form of a path on its own (the rules above, without a variable). Any program that
+compares or reads paths can use it.
+
 The tests are in `tests/`, run with `tests/run-iniconfig-tests.sh`.
 
