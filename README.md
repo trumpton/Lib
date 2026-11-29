@@ -12,7 +12,7 @@ Accessible Library for Qt Applications
 - **Windows UNC paths** (`\\server\share`) are not supported. `getPath` gives `""` for them on Windows.
 - A relative path stays relative. Nothing is resolved against the current folder, and nothing is checked to exist.
 
-`IniConfig::haspathroot(path, section, key)` returns true when `path`, normalised the same way, is the folder named by the
+`IniConfig::hasPathRoot(path, section, key)` returns true when `path`, normalised the same way, is the folder named by the
 variable or a file or folder inside it. It is case-insensitive on Windows and case-sensitive on Linux.
 
 The tests are in `tests/`, run with `tests/run-iniconfig-tests.sh`.

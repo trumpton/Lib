@@ -5,7 +5,7 @@
 Run with `tests/run-iniconfig-tests.sh`. It writes its own ini file in a temporary folder, and prints the release of the Lib
 it tested as its first line. Needs Qt 6 (QtCore, QtWidgets, QtTest).
 
-`IniConfig::getPath(section, key)` and `IniConfig::haspathroot(path, section, key)` (iniconfig.h).
+`IniConfig::getPath(section, key)` and `IniConfig::hasPathRoot(path, section, key)` (iniconfig.h).
 
 | ID | Test | What it checks |
 |---|---|---|

@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 # Builds and runs the tests of the paths in an ini file (tst_iniconfig.cpp, iniconfig.cpp): IniConfig::getPath and
-# IniConfig::haspathroot.  The tests are listed in tests/readme.md.
+# IniConfig::hasPathRoot.  The tests are listed in tests/readme.md.
 #
 #   tests/run-iniconfig-tests.sh
 #

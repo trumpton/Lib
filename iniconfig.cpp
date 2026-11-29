@@ -195,7 +195,7 @@ QString IniConfig::getPath(QString section, QString key)
     return normalisedPath(get(section, key)) ;
 }
 
-bool IniConfig::haspathroot(QString path, QString section, QString key)
+bool IniConfig::hasPathRoot(QString path, QString section, QString key)
 {
     QString root = getPath(section, key) ;
     QString candidate = normalisedPath(path) ;

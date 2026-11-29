@@ -1,4 +1,4 @@
-// Tests of the paths in an ini file (IniConfig::getPath and IniConfig::haspathroot, iniconfig.cpp).
+// Tests of the paths in an ini file (IniConfig::getPath and IniConfig::hasPathRoot, iniconfig.cpp).
 //
 // The ini file is written by the test, in its own temporary folder, so nothing is read from the user's settings.  The Windows
 // cases are compiled in on Windows only, and are not run on Linux.
@@ -35,7 +35,7 @@ private slots:
     void windowsUncIsNotSupported() ;                    // IC-010 (Windows only)
 #endif
 
-    // haspathroot
+    // hasPathRoot
     void insideTheFolder_data() ;                        // HR-001
     void insideTheFolder() ;
     void notInsideASiblingWithAMatchingPrefix() ;        // HR-002
@@ -161,48 +161,48 @@ void TestIniConfigPaths::insideTheFolder()
 {
     QFETCH(QString, path) ;
     QFETCH(bool, expected) ;
-    QCOMPARE(ini.haspathroot(path, "database", "path"), expected) ;
+    QCOMPARE(ini.hasPathRoot(path, "database", "path"), expected) ;
 }
 
 void TestIniConfigPaths::notInsideASiblingWithAMatchingPrefix()
 {
-    QVERIFY(!ini.haspathroot("/home/steve/AccessibleApps/EasyNotepadOld/note.enctxt", "database", "path")) ;
+    QVERIFY(!ini.hasPathRoot("/home/steve/AccessibleApps/EasyNotepadOld/note.enctxt", "database", "path")) ;
 }
 
 void TestIniConfigPaths::caseIsSensitiveOnLinux()
 {
 #ifndef Q_OS_WIN
-    QVERIFY(!ini.haspathroot("/home/steve/accessibleapps/EasyNotepad/note.enctxt", "database", "path")) ;
+    QVERIFY(!ini.hasPathRoot("/home/steve/accessibleapps/EasyNotepad/note.enctxt", "database", "path")) ;
 #endif
 }
 
 void TestIniConfigPaths::dotPartsAreResolvedBeforeTheTest()
 {
-    QVERIFY(ini.haspathroot("/home/steve/AccessibleApps/../AccessibleApps/./EasyNotepad/Folder/note.enctxt", "database", "path")) ;
+    QVERIFY(ini.hasPathRoot("/home/steve/AccessibleApps/../AccessibleApps/./EasyNotepad/Folder/note.enctxt", "database", "path")) ;
 }
 
 void TestIniConfigPaths::rootVariableMatchesEveryAbsolutePath()
 {
-    QVERIFY(ini.haspathroot("/any/where/file.txt", "database", "root")) ;
-    QVERIFY(!ini.haspathroot("relative/file.txt", "database", "root")) ;
+    QVERIFY(ini.hasPathRoot("/any/where/file.txt", "database", "root")) ;
+    QVERIFY(!ini.hasPathRoot("relative/file.txt", "database", "root")) ;
 }
 
 void TestIniConfigPaths::blankPathOrMissingVariableIsFalse()
 {
-    QVERIFY(!ini.haspathroot("", "database", "path")) ;
-    QVERIFY(!ini.haspathroot("/home/steve/AccessibleApps/EasyNotepad/note.enctxt", "database", "nothere")) ;
-    QVERIFY(!ini.haspathroot("/home/steve/AccessibleApps/EasyNotepad/note.enctxt", "database", "blank")) ;
+    QVERIFY(!ini.hasPathRoot("", "database", "path")) ;
+    QVERIFY(!ini.hasPathRoot("/home/steve/AccessibleApps/EasyNotepad/note.enctxt", "database", "nothere")) ;
+    QVERIFY(!ini.hasPathRoot("/home/steve/AccessibleApps/EasyNotepad/note.enctxt", "database", "blank")) ;
 }
 
 #ifdef Q_OS_WIN
 void TestIniConfigPaths::windowsCaseIsNotSensitive()
 {
-    QVERIFY(ini.haspathroot("C:/Home/Steve/accessibleapps/easynotepad/note.enctxt", "database", "path")) ;
+    QVERIFY(ini.hasPathRoot("C:/Home/Steve/accessibleapps/easynotepad/note.enctxt", "database", "path")) ;
 }
 
 void TestIniConfigPaths::windowsBackslashAndSlashMatch()
 {
-    QVERIFY(ini.haspathroot("C:\\Users\\steve\\AccessibleApps\\EasyNotepad\\note.enctxt", "database", "path")) ;
+    QVERIFY(ini.hasPathRoot("C:\\Users\\steve\\AccessibleApps\\EasyNotepad\\note.enctxt", "database", "path")) ;
 }
 #endif
 

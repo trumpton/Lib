@@ -68,7 +68,7 @@ public:
 
     // True when path is the folder named by section/key, or a file or folder inside it.  Both paths are normalised as getPath
     // does.  The comparison is case-insensitive on Windows, and case-sensitive on Linux.  A path with no value gives false.
-    bool haspathroot(QString path, QString section, QString key) ;
+    bool hasPathRoot(QString path, QString section, QString key) ;
 
 signals:
 
