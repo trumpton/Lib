@@ -3,20 +3,28 @@ Accessible Library for Qt Applications
 
 ## Paths in an ini file
 
-`IniConfig::getPath(section, key)` returns the path in a variable, fully normalised: the variables are expanded, `\\` becomes
-`/` on Windows, `.` and `..` parts are resolved, and doubled and trailing separators are removed. Spaces at the end of a value
-(kept when the value is quoted) are kept, and the separator before them is removed.
+`IniConfig::getPath(section, key)` returns the path in a variable, in its standard form. The variables are expanded first.
 
-- **Linux:** the names are case sensitive, `/` is the only separator, and a `\` is an ordinary character in a name.
-- **Windows:** `\` and `/` are both separators, and the drive and the folders are compared without case.
-- **Windows UNC paths** (`\\server\share`) are not supported. `getPath` gives `""` for them on Windows.
-- A relative path stays relative. Nothing is resolved against the current folder, and nothing is checked to exist.
+- **Roots.** A `..` never goes above the root: `/` on Linux and Windows, a drive root such as `X:/`, a UNC root such as
+  `//server/share`, or a URL root such as `proto://server/share`.
+- **Separators.** On Linux `/` is the only separator, and a `\\` is an ordinary character in a name. On Windows `\\` and `/` are both
+  separators, and `\\` is made into `/`.
+- **The `...` shortcut** (for `..\\..`) is not supported on Windows: a path with a `...` part gives `""`. On Linux `...` is an
+  ordinary name.
+- **Trailing and doubled separators** are removed. Spaces at the end of a quoted value are kept, and the separator before them is
+  removed.
+- **A relative path** stays relative. Nothing is checked to exist.
 
-`IniConfig::hasPathRoot(path, section, key)` returns true when `path`, normalised the same way, is the folder named by the
-variable or a file or folder inside it. It is case-insensitive on Windows and case-sensitive on Linux.
+`IniConfig::hasPathRoot(path, section, key)` is true when `path` is the folder named by the variable, or a file or folder inside it.
+Both paths are in their standard form. The case rule comes from `path`:
 
-`IniConfig::standardisePath(path)` is the standard form of a path on its own (the rules above, without a variable). Any program that
-compares or reads paths can use it.
+- an ordinary path: case-sensitive, on Windows and on Linux;
+- a drive path (`X:/`), or a Windows UNC path: everything in lower case;
+- a Linux UNC path (`//server/share`): only the server in lower case;
+- a URL (`proto://server/share`), on Windows and on Linux: the proto and the server in lower case.
+
+The path part of a UNC path or a URL is always case-sensitive, except as above.
+
+The standard form itself (`standardisePath`) is private. Programs use `getPath` and `hasPathRoot`.
 
 The tests are in `tests/`, run with `tests/run-iniconfig-tests.sh`.
-

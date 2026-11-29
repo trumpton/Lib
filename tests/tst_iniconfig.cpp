@@ -1,7 +1,8 @@
-// Tests of the paths in an ini file (IniConfig::getPath and IniConfig::hasPathRoot, iniconfig.cpp).
+// Tests of the paths in an ini file (IniConfig::getPath, IniConfig::hasPathRoot, and IniConfig::standardisePath, iniconfig.cpp).
 //
-// The ini file is written by the test, in its own temporary folder, so nothing is read from the user's settings.  The Windows
-// cases are compiled in on Windows only, and are not run on Linux.
+// The ini file is written by the test, in its own temporary folder, so nothing is read from the user's settings.  The cases that
+// depend on the system are compiled in for that system only: the backslash rules and the ... shortcut are for Windows, and the
+// Linux case rules for a UNC path are for Linux.
 #include <QtTest/QtTest>
 #include <QTemporaryDir>
 #include <QFile>
@@ -20,7 +21,11 @@ private slots:
     void initTestCase() ;
     void cleanupTestCase() ;
 
-    // getPath
+    // standardisePath, directly (private, so the bench is a friend of IniConfig)
+    void standardisePathDirectly_data() ;                // SP-001
+    void standardisePathDirectly() ;
+
+    // getPath, through the ini file
     void resolvesDotAndDotDot() ;                        // IC-001
     void removesDoubleAndTrailingSeparators_data() ;     // IC-002
     void removesDoubleAndTrailingSeparators() ;
@@ -30,25 +35,26 @@ private slots:
     void spacesAtTheEndAreKept() ;                       // IC-006
     void relativePathStaysRelative() ;                   // IC-007
     void backslashIsANameCharacterOnLinux() ;            // IC-008
-#ifdef Q_OS_WIN
-    void windowsBackslashIsASeparator() ;                // IC-009 (Windows only)
-    void windowsUncIsNotSupported() ;                    // IC-010 (Windows only)
-#endif
+    void uncPathIsKept() ;                               // IC-009
+    void urlPathIsKept() ;                               // IC-010
+    void driveRootIsKept() ;                             // IC-011
+    void backslashUncIsASeparatedPathOnWindows() ;       // IC-012
+    void dotDotDotIsNotSupportedOnWindows() ;            // IC-013
 
     // hasPathRoot
-    void standardisePathDirectly_data() ;                // SP-001
-    void standardisePathDirectly() ;
     void insideTheFolder_data() ;                        // HR-001
     void insideTheFolder() ;
     void notInsideASiblingWithAMatchingPrefix() ;        // HR-002
-    void caseIsSensitiveOnLinux() ;                      // HR-003
+    void caseIsSensitiveForAnOrdinaryPath() ;            // HR-003
     void dotPartsAreResolvedBeforeTheTest() ;            // HR-004
     void rootVariableMatchesEveryAbsolutePath() ;        // HR-005
     void blankPathOrMissingVariableIsFalse() ;           // HR-006
-#ifdef Q_OS_WIN
-    void windowsCaseIsNotSensitive() ;                   // HR-007 (Windows only)
-    void windowsBackslashAndSlashMatch() ;               // HR-008 (Windows only)
-#endif
+    void driveRootIsCaseInsensitive() ;                  // HR-007
+    void backslashAndSlashOnWindows() ;                  // HR-008
+    void linuxUncHasOnlyTheServerInLowerCase() ;         // HR-009
+    void urlHasProtoAndServerInLowerCase() ;             // HR-010
+    void windowsUncIsCaseInsensitive() ;                 // HR-011
+    void dotDotDotNeverMatchesOnWindows() ;              // HR-012
 } ;
 
 void TestIniConfigPaths::initTestCase()
@@ -71,14 +77,54 @@ void TestIniConfigPaths::initTestCase()
            "spaced=\"/home/steve/with space/ \"\n"
            "relative=\"AccessibleApps/../AccessibleApps/EasyNotepad\"\n"
            "backslash=/home/steve/a\\\\b/\n"
-           "uncsite=\"\\\\\\\\server\\\\share\\\\EasyNotepad\"\n"
-           "winpath=\"c:\\\\program files\\\\\"\n" ;
+           "unc=\"//Server/Share/EasyNotepad/\"\n"
+           "uncback=\"\\\\\\\\server\\\\share\\\\EasyNotepad\"\n"
+           "url=\"smb://Server/Share/EasyNotepad/\"\n"
+           "drive=\"C:/Users/steve/AccessibleApps/EasyNotepad/\"\n"
+           "winpath=\"c:\\\\program files\\\\\"\n"
+           "dots=\"a/.../b\"\n" ;
     f.close() ;
     QVERIFY(ini.init(file)) ;
 }
 
 void TestIniConfigPaths::cleanupTestCase()
 {
+}
+
+void TestIniConfigPaths::standardisePathDirectly_data()
+{
+    QTest::addColumn<QString>("path") ;
+    QTest::addColumn<QString>("expected") ;
+    QTest::newRow("dot and dot-dot") << "/home/steve/../steve/./AccessibleApps/" << "/home/steve/AccessibleApps" ;
+    QTest::newRow("doubled") << "/home//steve///AccessibleApps" << "/home/steve/AccessibleApps" ;
+    QTest::newRow("root") << "/" << "/" ;
+    QTest::newRow("dot-dot above the root stops at the root") << "/home/../../.." << "/" ;
+    QTest::newRow("spaces at the end") << "/home/steve/with space/ " << "/home/steve/with space " ;
+    QTest::newRow("blank") << "" << "" ;
+    QTest::newRow("only dot") << "./" << "" ;
+    QTest::newRow("relative") << "AccessibleApps/../Notes" << "Notes" ;
+    QTest::newRow("relative keeps a leading dot-dot") << "../a" << "../a" ;
+    QTest::newRow("drive root") << "C:/" << "C:/" ;
+    QTest::newRow("drive dot-dot stops at the drive root") << "C:/a/../../../b" << "C:/b" ;
+    QTest::newRow("UNC root") << "//server/path" << "//server/path" ;
+    QTest::newRow("UNC dot-dot stops at the UNC root") << "//server/path/a/../../../x" << "//server/path/x" ;
+    QTest::newRow("URL root") << "smb://server/share/a/../../.." << "smb://server/share" ;
+    QTest::newRow("URL trailing separator") << "smb://server/share/x/" << "smb://server/share/x" ;
+#ifdef Q_OS_WIN
+    QTest::newRow("backslash is a separator") << "C:\\Users\\steve\\..\\steve" << "C:/Users/steve" ;
+    QTest::newRow("backslash UNC") << "\\\\server\\path\\x" << "//server/path/x" ;
+    QTest::newRow("dot-dot-dot is not supported") << "a/.../b" << "" ;
+#else
+    QTest::newRow("backslash is a name character") << "/home/a\\b/" << "/home/a\\b" ;
+    QTest::newRow("dot-dot-dot is a name") << "a/.../b" << "a/.../b" ;
+#endif
+}
+
+void TestIniConfigPaths::standardisePathDirectly()
+{
+    QFETCH(QString, path) ;
+    QFETCH(QString, expected) ;
+    QCOMPARE(IniConfig::standardisePath(path), expected) ;
 }
 
 void TestIniConfigPaths::resolvesDotAndDotDot()
@@ -119,7 +165,6 @@ void TestIniConfigPaths::variablesAreExpanded()
 
 void TestIniConfigPaths::spacesAtTheEndAreKept()
 {
-    // A quoted value keeps its spaces; the separator before them is removed (the rule for a path with a trailing space)
     QCOMPARE(ini.getPath("database", "spaced"), QString("/home/steve/with space ")) ;
 }
 
@@ -131,41 +176,43 @@ void TestIniConfigPaths::relativePathStaysRelative()
 void TestIniConfigPaths::backslashIsANameCharacterOnLinux()
 {
 #ifndef Q_OS_WIN
-    // The unquoted \\ is read as one backslash, and on Linux that backslash is a character in a name
     QCOMPARE(ini.getPath("database", "backslash"), QString("/home/steve/a\\b")) ;
 #endif
 }
 
+void TestIniConfigPaths::uncPathIsKept()
+{
+    QCOMPARE(ini.getPath("database", "unc"), QString("//Server/Share/EasyNotepad")) ;
+}
+
+void TestIniConfigPaths::urlPathIsKept()
+{
+    QCOMPARE(ini.getPath("database", "url"), QString("smb://Server/Share/EasyNotepad")) ;
+}
+
+void TestIniConfigPaths::driveRootIsKept()
+{
+    QCOMPARE(ini.getPath("database", "drive"), QString("C:/Users/steve/AccessibleApps/EasyNotepad")) ;
+}
+
+void TestIniConfigPaths::backslashUncIsASeparatedPathOnWindows()
+{
 #ifdef Q_OS_WIN
-void TestIniConfigPaths::windowsBackslashIsASeparator()
-{
+    QCOMPARE(ini.getPath("database", "uncback"), QString("//server/share/EasyNotepad")) ;
     QCOMPARE(ini.getPath("database", "winpath"), QString("c:/program files")) ;
-}
-
-void TestIniConfigPaths::windowsUncIsNotSupported()
-{
-    QCOMPARE(ini.getPath("database", "uncsite"), QString()) ;
-}
+#else
+    QCOMPARE(ini.getPath("database", "uncback"), QString("\\\\server\\share\\EasyNotepad")) ;
+    QCOMPARE(ini.getPath("database", "winpath"), QString("c:\\program files\\")) ;
 #endif
-
-void TestIniConfigPaths::standardisePathDirectly_data()
-{
-    QTest::addColumn<QString>("path") ;
-    QTest::addColumn<QString>("expected") ;
-    QTest::newRow("dot and dot-dot") << "/home/steve/../steve/./AccessibleApps/" << "/home/steve/AccessibleApps" ;
-    QTest::newRow("doubled") << "/home//steve///AccessibleApps" << "/home/steve/AccessibleApps" ;
-    QTest::newRow("root") << "/" << "/" ;
-    QTest::newRow("spaces at the end") << "/home/steve/with space/ " << "/home/steve/with space " ;
-    QTest::newRow("blank") << "" << "" ;
-    QTest::newRow("only dot") << "./" << "" ;
-    QTest::newRow("relative") << "AccessibleApps/../Notes" << "Notes" ;
 }
 
-void TestIniConfigPaths::standardisePathDirectly()
+void TestIniConfigPaths::dotDotDotIsNotSupportedOnWindows()
 {
-    QFETCH(QString, path) ;
-    QFETCH(QString, expected) ;
-    QCOMPARE(IniConfig::standardisePath(path), expected) ;
+#ifdef Q_OS_WIN
+    QCOMPARE(ini.getPath("database", "dots"), QString()) ;
+#else
+    QCOMPARE(ini.getPath("database", "dots"), QString("a/.../b")) ;
+#endif
 }
 
 void TestIniConfigPaths::insideTheFolder_data()
@@ -191,11 +238,9 @@ void TestIniConfigPaths::notInsideASiblingWithAMatchingPrefix()
     QVERIFY(!ini.hasPathRoot("/home/steve/AccessibleApps/EasyNotepadOld/note.enctxt", "database", "path")) ;
 }
 
-void TestIniConfigPaths::caseIsSensitiveOnLinux()
+void TestIniConfigPaths::caseIsSensitiveForAnOrdinaryPath()
 {
-#ifndef Q_OS_WIN
     QVERIFY(!ini.hasPathRoot("/home/steve/accessibleapps/EasyNotepad/note.enctxt", "database", "path")) ;
-#endif
 }
 
 void TestIniConfigPaths::dotPartsAreResolvedBeforeTheTest()
@@ -216,17 +261,51 @@ void TestIniConfigPaths::blankPathOrMissingVariableIsFalse()
     QVERIFY(!ini.hasPathRoot("/home/steve/AccessibleApps/EasyNotepad/note.enctxt", "database", "blank")) ;
 }
 
-#ifdef Q_OS_WIN
-void TestIniConfigPaths::windowsCaseIsNotSensitive()
+void TestIniConfigPaths::driveRootIsCaseInsensitive()
 {
-    QVERIFY(ini.hasPathRoot("C:/Home/Steve/accessibleapps/easynotepad/note.enctxt", "database", "path")) ;
+    QVERIFY(ini.hasPathRoot("c:/USERS/Steve/accessibleapps/easynotepad/note.enctxt", "database", "drive")) ;
+    QVERIFY(ini.hasPathRoot("C:/Users/steve/AccessibleApps/EasyNotepad", "database", "drive")) ;
 }
 
-void TestIniConfigPaths::windowsBackslashAndSlashMatch()
+void TestIniConfigPaths::backslashAndSlashOnWindows()
 {
-    QVERIFY(ini.hasPathRoot("C:\\Users\\steve\\AccessibleApps\\EasyNotepad\\note.enctxt", "database", "path")) ;
-}
+#ifdef Q_OS_WIN
+    QVERIFY(ini.hasPathRoot("C:\\Users\\steve\\AccessibleApps\\EasyNotepad\\note.enctxt", "database", "drive")) ;
+#else
+    QVERIFY(!ini.hasPathRoot("C:\\Users\\steve\\AccessibleApps\\EasyNotepad\\note.enctxt", "database", "drive")) ;
 #endif
+}
+
+void TestIniConfigPaths::linuxUncHasOnlyTheServerInLowerCase()
+{
+    // The server is lower case in the comparison, and the share and the folders are case-sensitive
+#ifdef Q_OS_WIN
+    QVERIFY(ini.hasPathRoot("//server/share/easynotepad/x", "database", "unc")) ;
+#else
+    QVERIFY(ini.hasPathRoot("//SERVER/Share/EasyNotepad/x", "database", "unc")) ;
+    QVERIFY(!ini.hasPathRoot("//server/share/EasyNotepad/x", "database", "unc")) ;
+#endif
+}
+
+void TestIniConfigPaths::urlHasProtoAndServerInLowerCase()
+{
+    QVERIFY(ini.hasPathRoot("SMB://server/Share/EasyNotepad/note", "database", "url")) ;
+    QVERIFY(!ini.hasPathRoot("smb://server/share/EasyNotepad/note", "database", "url")) ;
+}
+
+void TestIniConfigPaths::windowsUncIsCaseInsensitive()
+{
+#ifdef Q_OS_WIN
+    QVERIFY(ini.hasPathRoot("//SERVER/share/easynotepad/x", "database", "unc")) ;
+#else
+    QVERIFY(!ini.hasPathRoot("//SERVER/share/easynotepad/x", "database", "unc")) ;
+#endif
+}
+
+void TestIniConfigPaths::dotDotDotNeverMatchesOnWindows()
+{
+    QVERIFY(!ini.hasPathRoot("C:/Users/steve/AccessibleApps/.../note.enctxt", "database", "drive")) ;
+}
 
 QTEST_MAIN(TestIniConfigPaths)
 #include "tst_iniconfig.moc"

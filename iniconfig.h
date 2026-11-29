@@ -31,16 +31,16 @@ private:
 
     void parseOnLoad() ;
 
+    // The standard form of a path: see the notes at IniConfig::standardisePath in iniconfig.cpp.  Private, so every caller
+    // goes through getPath or hasPathRoot.
+    static QString standardisePath(QString path) ;
+
+    friend class TestIniConfigPaths ;
+
 public:
     IniConfig() ;
     ~IniConfig() ;
 
-    // The standard form of a path, for any program that compares or reads paths.  Used by getPath and hasPathRoot.  On Windows \\
-    // is made into / (both are separators there), and a UNC path (\\server\share) is not supported and gives "".  On Linux \\ is
-    // kept.  The . and .. parts are resolved, and doubled and trailing separators removed.  Spaces at the end (kept when quoted) are
-    // kept, and the separator before them removed.  "" for a blank path.  Nothing is checked to exist, and a relative path stays
-    // relative.
-    static QString standardisePath(QString path) ;
 
 private:
     // Unused copy construct
@@ -67,14 +67,18 @@ public:
     // [var] entries that were not used (for example, a built-in name)
     QStringList ignoredVariables() const { return problems ; }
 
-    // The path in a variable, fully normalised: the value of section/key with its variables expanded, \\ made into / on Windows,
-    // the . and .. parts resolved, and double and trailing separators removed.  "" when there is no value, or the path is a
-    // Windows UNC path (\\server\share), which is not supported on Windows.  A relative path stays relative (nothing is resolved
-    // against the current folder), and no check is made that the path exists.  See the notes at normalisedPath in iniconfig.cpp.
+    // The path in a variable, in its standard form.  The variables are expanded first.  On Windows \\ is made into /, and the
+    // ... shortcut (for ..\..) is not supported: a path with a ... part gives "".  The . and .. parts are resolved, and a ..
+    // never goes above the root (/, X:/, //server/share, or proto://server/share).  Doubled and trailing separators are removed,
+    // and spaces at the end of a quoted value are kept.  A relative path stays relative.  "" when there is no value, or the value
+    // is blank.  Nothing is checked to exist.
     QString getPath(QString section, QString key) ;
 
-    // True when path is the folder named by section/key, or a file or folder inside it.  Both paths are normalised as getPath
-    // does.  The comparison is case-insensitive on Windows, and case-sensitive on Linux.  A path with no value gives false.
+    // True when path is the folder named by section/key, or a file or folder inside it.  Both paths are in their standard form
+    // (see getPath).  The case rule comes from path: normally the comparison is case-sensitive, on Windows and on Linux.  A
+    // drive path (X:/) or a Windows UNC path (//server/share) is compared in lower case throughout; a Linux UNC path has only
+    // its server in lower case; and a URL (proto://server/share) has its proto and server in lower case.  The path part of a
+    // URL or UNC path is case-sensitive.
     bool hasPathRoot(QString path, QString section, QString key) ;
 
 signals:

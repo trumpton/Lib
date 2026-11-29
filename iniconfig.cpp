@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QStandardPaths>
 #include <QApplication>
+#include <QRegularExpression>
 
 // The built-in variable names.  They are parsed first, and a [var] entry with one of these names is ignored.
 static const QStringList builtinNames = { "HOME", "INI", "APPDIR" } ;
@@ -170,26 +171,113 @@ QString IniConfig::get(QString section, QString key)
     return values.value(section + "/" + key) ;
 }
 
+// The root of a path: the part that ".." never goes above.  prefix is the root ("" for a relative path, and "/" for a path
+// from the Linux or Windows top), and rest is what follows it.  Recognised, on both systems: a URL root (proto://server/share),
+// a UNC root (//server/share), a drive root (X:/), and the top of the file system (/).
+static void splitRoot(const QString &path, QString &prefix, QString &rest)
+{
+    static const QRegularExpression urlroot("^([A-Za-z][A-Za-z0-9+.\\-]*://[^/]+(?:/[^/]+)?)(?:/(.*))?$") ;
+    static const QRegularExpression uncroot("^(//[^/]+(?:/[^/]+)?)(?:/(.*))?$") ;
+    static const QRegularExpression driveroot("^([A-Za-z]:)(?:/(.*))?$") ;
+    static const QRegularExpression toproot("^/(.*)$") ;
+    QRegularExpressionMatch m ;
+    if ((m = urlroot.match(path)).hasMatch()) { prefix = m.captured(1) ; rest = m.captured(2) ; }
+    else if ((m = uncroot.match(path)).hasMatch()) { prefix = m.captured(1) ; rest = m.captured(2) ; }
+    else if ((m = driveroot.match(path)).hasMatch()) { prefix = m.captured(1) + "/" ; rest = m.captured(2) ; }
+    else if ((m = toproot.match(path)).hasMatch()) { prefix = "/" ; rest = m.captured(1) ; }
+    else { prefix.clear() ; rest = path ; }
+}
+
+// The standard form of a path (see IniConfig::getPath).  On Windows \ is made into /, and the ... shortcut for ..\.. is not
+// supported, so a path with a ... part gives "".  On Linux \ is an ordinary character in a name.  The . and .. parts are
+// resolved, and a .. never goes above the root.  Doubled and trailing separators are removed.  Spaces at the end (kept when a
+// value is quoted) are kept, and the separator before them is removed.  "" for a blank path.  A relative path stays relative.
 QString IniConfig::standardisePath(QString path)
 {
     if (path.isEmpty()) return QString() ;
 #ifdef Q_OS_WIN
     path.replace("\\", "/") ;
-    if (path.startsWith("//")) return QString() ;
+    for (const QString &part : path.split("/")) {
+        if (part=="...") return QString() ;
+    }
 #endif
-    // Spaces at the end (kept only when quoted in the ini file) are not part of the path: they are set aside, the path is
-    // cleaned, and they are put back.  So "c:/program files/ " gives "c:/program files ".
     int end = path.length() ;
     while (end>0 && path.at(end-1)==' ') end-- ;
     QString trailing = path.mid(end) ;
-    QString cleaned = QDir::cleanPath(path.left(end)) ;
-    if (cleaned.isEmpty() || cleaned==".") return QString() ;
-    return cleaned + trailing ;
+
+    QString prefix, rest ;
+    splitRoot(path.left(end), prefix, rest) ;
+
+    QStringList stack ;
+    for (const QString &part : rest.split("/", Qt::SkipEmptyParts)) {
+        if (part==".") continue ;
+        if (part=="..") {
+            if (!stack.isEmpty() && stack.last()!="..") stack.removeLast() ;
+            else if (prefix.isEmpty()) stack << ".." ;
+            // Otherwise the .. is above the root, and there is nothing to go back to
+            continue ;
+        }
+        stack << part ;
+    }
+
+    QString body = stack.join("/") ;
+    QString result ;
+    if (prefix.isEmpty()) result = body ;
+    else if (prefix.endsWith("/")) result = prefix + body ;
+    else result = body.isEmpty() ? prefix : prefix + "/" + body ;
+    if (result.isEmpty() || result==".") return QString() ;
+    return result + trailing ;
 }
 
 QString IniConfig::getPath(QString section, QString key)
 {
     return standardisePath(get(section, key)) ;
+}
+
+// The case rule for a comparison, from the path it is made for (already standard):
+//   Sensitive        an ordinary path: the case must match, on Windows and on Linux
+//   AllLower         a drive path (X:/) or a Windows UNC path (//server/share on Windows): everything is compared in lower case
+//   ServerLower      a Linux UNC path (//server/share): only the server is compared in lower case
+//   ProtoServerLower a URL (proto://server/share), on Windows and Linux: the proto and the server are compared in lower case
+enum class CaseRule { Sensitive, AllLower, ServerLower, ProtoServerLower } ;
+
+static CaseRule caseRuleOf(const QString &path)
+{
+    static const QRegularExpression driveletter("^[A-Za-z]:(?:/|$)") ;
+    static const QRegularExpression urlstart("^[A-Za-z][A-Za-z0-9+.\\-]*://") ;
+    if (driveletter.match(path).hasMatch()) return CaseRule::AllLower ;
+    if (path.startsWith("//")) {
+#ifdef Q_OS_WIN
+        return CaseRule::AllLower ;
+#else
+        return CaseRule::ServerLower ;
+#endif
+    }
+    if (urlstart.match(path).hasMatch()) return CaseRule::ProtoServerLower ;
+    return CaseRule::Sensitive ;
+}
+
+// The path with the parts that the case rule folds in lower case
+static QString folded(const QString &path, CaseRule rule)
+{
+    switch (rule) {
+    case CaseRule::AllLower:
+        return path.toLower() ;
+    case CaseRule::ServerLower: {
+        int n = path.indexOf('/', 2) ;
+        if (n<0) n = path.length() ;
+        return path.left(n).toLower() + path.mid(n) ;
+    }
+    case CaseRule::ProtoServerLower: {
+        int at = path.indexOf("://") ;
+        if (at<0) return path ;
+        int n = path.indexOf('/', at + 3) ;
+        if (n<0) n = path.length() ;
+        return path.left(n).toLower() + path.mid(n) ;
+    }
+    default:
+        return path ;
+    }
 }
 
 bool IniConfig::hasPathRoot(QString path, QString section, QString key)
@@ -198,15 +286,13 @@ bool IniConfig::hasPathRoot(QString path, QString section, QString key)
     QString candidate = standardisePath(path) ;
     if (root.isEmpty() || candidate.isEmpty()) return false ;
 
-    // The folder itself, or anything below it.  A root such as / already ends in a separator.
-#ifdef Q_OS_WIN
-    Qt::CaseSensitivity sensitivity = Qt::CaseInsensitive ;
-#else
-    Qt::CaseSensitivity sensitivity = Qt::CaseSensitive ;
-#endif
-    if (candidate.compare(root, sensitivity)==0) return true ;
-    QString prefix = root.endsWith("/") ? root : root + "/" ;
-    return candidate.startsWith(prefix, sensitivity) ;
+    // The case rule comes from the path given.  Both paths are folded by it, and then compared: the folder itself, or inside it.
+    CaseRule rule = caseRuleOf(candidate) ;
+    QString foldedroot = folded(root, rule) ;
+    QString foldedcandidate = folded(candidate, rule) ;
+    if (foldedcandidate==foldedroot) return true ;
+    QString prefix = foldedroot.endsWith("/") ? foldedroot : foldedroot + "/" ;
+    return foldedcandidate.startsWith(prefix) ;
 }
 
 
