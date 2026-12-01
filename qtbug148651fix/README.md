@@ -56,12 +56,15 @@ folder. After that, each of them copies everything in the overlay folder over it
 plugin is not put back:
 
 ```bash
-build_qwindows.bat debug
 dodebugbuild.bat EasyNotepad
 ```
 
-Then run `bin-debug\EasyNotepad.exe`. For a release build, use `build_qwindows.bat release`, `dobuild.bat EasyNotepad`
-and `run.bat easynotepad`. `deploy.bat` copies the release overlay into the deploy tree the same way.
+Then run `bin-debug\EasyNotepad.exe`. For a release build, `dobuild.bat EasyNotepad` and then `run.bat easynotepad`.
+`deploy.bat` deploys the release build with the release overlay.
+
+`dodebugbuild.bat` and `dobuild.bat` call `Lib\extras.bat` first. It builds the plugin with `build_qwindows.bat` only
+if the plugin is missing from the overlay folder, so an existing plugin is not rebuilt or copied. Pass `--clean` to
+rebuild it, for example `dodebugbuild.bat --clean EasyNotepad`. `deploy.bat` calls it for the release build.
 
 To go back to Qt's plugin, delete the overlay folder (`AccessibleApps\overlay`) and run the build script again.
 
