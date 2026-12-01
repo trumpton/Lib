@@ -14,6 +14,7 @@
 #include <QTextBoundaryFinder>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QDebug>
 
 // QTBUG-148651.  Qt's own accessible interface for a plain text edit gives a blank line an empty text range, and a screen
 // reader (through a braille display) then shows the text of the line before it.  An ATextEdit is given its own accessible
@@ -152,6 +153,7 @@ public:
         Span s = spanAt(offset, boundaryType, -1) ;
         *startOffset = s.start ;
         *endOffset = s.end ;
+        traceSpan("textBeforeOffset", offset, boundaryType, s) ;
         return s.text ;
     }
     QString textAfterOffset(int offset, QAccessible::TextBoundaryType boundaryType, int *startOffset, int *endOffset) const override
@@ -159,6 +161,7 @@ public:
         Span s = spanAt(offset, boundaryType, +1) ;
         *startOffset = s.start ;
         *endOffset = s.end ;
+        traceSpan("textAfterOffset", offset, boundaryType, s) ;
         return s.text ;
     }
     QString textAtOffset(int offset, QAccessible::TextBoundaryType boundaryType, int *startOffset, int *endOffset) const override
@@ -166,7 +169,17 @@ public:
         Span s = spanAt(offset, boundaryType, 0) ;
         *startOffset = s.start ;
         *endOffset = s.end ;
+        traceSpan("textAtOffset", offset, boundaryType, s) ;
         return s.text ;
+    }
+
+    // Trace output for the debugger (QTBUG148651): the queries Windows makes, and the answers given
+    static void traceSpan(const char *query, int offset, QAccessible::TextBoundaryType boundary, const Span &s)
+    {
+        if (boundary!=QAccessible::LineBoundary) return ;
+        QString shown = s.text ;
+        shown.replace(QLatin1Char('\n'), QStringLiteral("\\n")) ;
+        qDebug().noquote() << "QTBUG148651:" << query << "offset" << offset << "->" << s.start << s.end << "'" << shown << "'" ;
     }
     int characterCount() const override { return length() ; }
     QRect characterRect(int offset) const override
@@ -228,6 +241,7 @@ public:
 
     void *interface_cast(QAccessible::InterfaceType t) override
     {
+        qDebug() << "QTBUG148651: interface_cast" << (int)t ;
         if (t==QAccessible::TextInterface) return static_cast<QAccessibleTextInterface *>(&textiface) ;
         if (t==QAccessible::EditableTextInterface) return static_cast<QAccessibleEditableTextInterface *>(&textiface) ;
         return QAccessibleWidget::interface_cast(t) ;
@@ -256,6 +270,7 @@ private:
 QAccessibleInterface *blankLineFactory(const QString &, QObject *object)
 {
     ATextEdit *edit = qobject_cast<ATextEdit *>(object) ;
+    qDebug() << "QTBUG148651: factory called for" << object->metaObject()->className() << "is ATextEdit:" << (edit!=nullptr) ;
     return edit ? new BlankLineAccessible(edit) : nullptr ;
 }
 
