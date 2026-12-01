@@ -96,7 +96,6 @@ void play(enum soundType type)
     sound->setVolume(1) ;
     sound->setMuted(false) ;
     sound->play() ;
-    QSoundEffect::Status status2 = sound->status() ;
     return ;
 }
 

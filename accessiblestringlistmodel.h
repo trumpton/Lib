@@ -29,7 +29,7 @@ public:
     Qt::ItemFlags flags(const QModelIndex &index) const;
     QModelIndex index(int row, int column, const QModelIndex &parent = QModelIndex()) const;
     int rowCount(const QModelIndex &parent = QModelIndex()) const;
-    bool setData( const QModelIndex &index, QVariant data, int role = Qt::DisplayRole) ;
+    bool setData(const QModelIndex &index, const QVariant &data, int role = Qt::DisplayRole) override ;
     bool insertRows(int row, int column, const QModelIndex &parent = QModelIndex()) ;
 
     void clear() ;

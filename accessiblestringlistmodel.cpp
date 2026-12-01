@@ -44,7 +44,7 @@ bool AccessibleStringListModel::insertRows(int row, int count, const QModelIndex
     return true ;
 }
 
-bool AccessibleStringListModel::setData(const QModelIndex &index, QVariant data, int role)
+bool AccessibleStringListModel::setData(const QModelIndex &index, const QVariant &data, int role)
 {
     int row = index.row() ;
     if (row<0 || row>=modeldata.count()) return false ;

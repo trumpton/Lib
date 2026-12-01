@@ -19,7 +19,7 @@ public:
     void scrollTo(const QModelIndex &index, QAbstractItemView::ScrollHint hint = EnsureVisible) ;
 
 signals:
-    void selectionChanged(const QModelIndex &index) ;
+    void currentEntryChanged(const QModelIndex &index) ;
 
 public slots:
 

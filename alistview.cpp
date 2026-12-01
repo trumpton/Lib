@@ -14,7 +14,7 @@ void AListView::setCurrentIndex(const QModelIndex &idx)
         QListView::setCurrentIndex(curridx) ;
         selectCurrent() ;
         dbg(QString("hasfocus, curridx.row=%1").arg(curridx.row())) ;
-        emit selectionChanged(curridx);
+        emit currentEntryChanged(curridx);
     } else {
         dbg(QString("does not have focus, caching curridx.row=%1").arg(curridx.row())) ;
     }
@@ -42,7 +42,7 @@ void AListView::focusInEvent(QFocusEvent * e)
         QListView::setCurrentIndex(curridx) ;
         selectCurrent() ;
         dbg(QString("gained focus, curridx.row=%1").arg(curridx.row())) ;
-        emit selectionChanged(curridx) ;
+        emit currentEntryChanged(curridx) ;
     }
 }
 
@@ -54,6 +54,6 @@ void AListView::scrollTo(const QModelIndex &index, QAbstractItemView::ScrollHint
     if (selectionModel() && index==selectionModel()->currentIndex()) {
         curridx = index ;
         dbg(QString("Changed Index Position, curridx.row=%1").arg(curridx.row())) ;
-        emit selectionChanged(index) ;
+        emit currentEntryChanged(index) ;
     }
 }
