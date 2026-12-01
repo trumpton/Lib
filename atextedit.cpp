@@ -9,7 +9,7 @@ ATextEdit::ATextEdit(QWidget *parent) :
     QPlainTextEdit(parent)
 {
 #ifdef QTBUG148651FIX
-    // QTBUG-148651: the Qt patch in qtpatches/QTBUG-148651 gives the line range of this object the fixed
+    // QTBUG-148651: the Qt patch in the qt-qwindows repository gives the line range of this object the fixed
     // calculation for blank lines.  Other objects keep Qt's calculation.
     setProperty("QTBUG148651Fix", true) ;
 #endif
