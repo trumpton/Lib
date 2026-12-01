@@ -39,5 +39,7 @@ original code. `ATextEdit` (under `#ifdef QTBUG148651FIX` in `atextedit.cpp`) se
    cursor should stay at the start of the line.
 
 The patch was checked to apply cleanly to the Qt 6.12.0 file. Its line logic was checked with a copy of the same loops
-on the test text: caret on a blank line gives the blank line, and the other lines are unchanged. The Windows build and the
-NVDA behaviour are not yet tested.
+on test text, at every caret position, for runs of 0 to 80 blank lines, for text that ends with a line break, and for
+empty text. Every caret gives the line it is on: a blank line gives that blank line, a caret after a final line break gives
+the empty line after it (an empty range), and empty text gives an empty range at 0. The Windows build and the NVDA behaviour
+are not yet tested.
