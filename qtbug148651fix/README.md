@@ -12,6 +12,7 @@ The bug and the patch are explained in issue #6 of EasyNotepad, and in `..\qtpat
 |---|---|
 | `src\` | Qt 6.12.0's `qtbase/src/plugins/platforms/windows` sources, unchanged except for `src\uiautomation\qwindowsuiatextrangeprovider.cpp`, which has the fix. |
 | `3rdparty\wintab.h`, `pktdef.h` | Qt 6.12.0's wintab headers, needed by the tablet code. |
+| `3rdparty\vulkan\` | The Khronos Vulkan 1.3.275 headers (Apache-2.0), needed by the Vulkan code in the plugin. Qt's archive does not include them. |
 | `qwindows.pro` | The qmake project for the plugin. |
 | `qwindows.qrc` | The plugin's resources (the cursor images and the OpenGL blacklist), as in Qt's own build. |
 | `build_qwindows.bat` | Builds the plugin from the command line. |
@@ -30,6 +31,7 @@ gets Qt 6.12.0's own code, exactly as before.
 - Qt 6.12.0 for MSVC 2022, 64-bit, installed with the **private headers** (the standard installer includes them). The
   build uses them, and it will not build with a Qt that lacks them.
 - Visual Studio 2022 with the C++ tools, and the Windows SDK.
+- No Vulkan SDK is needed: the Vulkan headers are in `3rdparty\vulkan`.
 - `winshell.bat`, which is in the AccessibleApps folder. It finds Qt and sets up MSVC.
 
 ## Building
@@ -71,5 +73,7 @@ at the start of the blank line, and the braille display should show that line, n
 
 ## Licence
 
-The sources in `src\` and `3rdparty\` are from Qt 6.12.0, under the licences in their headers (LGPL-3.0-only, GPL-2.0-only or
-GPL-3.0-only, or the Qt commercial licence). The patch is the only change to them.
+The sources in `src\` and `3rdparty\` (except `3rdparty\vulkan\`) are from Qt 6.12.0, under the licences in their headers
+(LGPL-3.0-only, GPL-2.0-only or GPL-3.0-only, or the Qt commercial licence). The patch is the only change to them.
+
+`3rdparty\vulkan\` is the Khronos Vulkan headers, under the Apache License 2.0 (see `3rdparty\vulkan\LICENSE-Apache-2.0.txt`).
