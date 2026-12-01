@@ -137,7 +137,12 @@ public:
         c.setPosition(qBound(0, endOffset, length()), QTextCursor::KeepAnchor) ;
         edit->setTextCursor(c) ;
     }
-    int cursorPosition() const override { return edit->textCursor().position() ; }
+    int cursorPosition() const override
+    {
+        int p = edit->textCursor().position() ;
+        qDebug() << "QTBUG148651: cursorPosition ->" << p ;
+        return p ;
+    }
     void setCursorPosition(int position) override
     {
         QTextCursor c = edit->textCursor() ;
@@ -146,7 +151,11 @@ public:
     }
     QString text(int startOffset, int endOffset) const override
     {
-        return edit->toPlainText().mid(startOffset, endOffset - startOffset) ;
+        QString t = edit->toPlainText().mid(startOffset, endOffset - startOffset) ;
+        QString shown = t ;
+        shown.replace(QLatin1Char('\n'), QStringLiteral("\\n")) ;
+        qDebug().noquote() << "QTBUG148651: text" << startOffset << endOffset << "->'" << shown << "'" ;
+        return t ;
     }
     QString textBeforeOffset(int offset, QAccessible::TextBoundaryType boundaryType, int *startOffset, int *endOffset) const override
     {
@@ -176,22 +185,29 @@ public:
     // Trace output for the debugger (QTBUG148651): the queries Windows makes, and the answers given
     static void traceSpan(const char *query, int offset, QAccessible::TextBoundaryType boundary, const Span &s)
     {
-        if (boundary!=QAccessible::LineBoundary) return ;
         QString shown = s.text ;
         shown.replace(QLatin1Char('\n'), QStringLiteral("\\n")) ;
-        qDebug().noquote() << "QTBUG148651:" << query << "offset" << offset << "->" << s.start << s.end << "'" << shown << "'" ;
+        qDebug().noquote() << "QTBUG148651:" << query << "boundary" << (int)boundary << "offset" << offset
+                           << "->" << s.start << s.end << "'" << shown << "'" ;
     }
-    int characterCount() const override { return length() ; }
+    int characterCount() const override
+    {
+        qDebug() << "QTBUG148651: characterCount ->" << length() ;
+        return length() ;
+    }
     QRect characterRect(int offset) const override
     {
         QTextCursor c(edit->document()) ;
         c.setPosition(qBound(0, offset, length())) ;
         QRect r = edit->cursorRect(c) ;
+        qDebug() << "QTBUG148651: characterRect offset" << offset << "->" << r ;
         return QRect(edit->viewport()->mapToGlobal(r.topLeft()), r.size()) ;
     }
     int offsetAtPoint(const QPoint &point) const override
     {
-        return edit->cursorForPosition(edit->viewport()->mapFromGlobal(point)).position() ;
+        int o = edit->cursorForPosition(edit->viewport()->mapFromGlobal(point)).position() ;
+        qDebug() << "QTBUG148651: offsetAtPoint" << point << "->" << o ;
+        return o ;
     }
     void scrollToSubstring(int startIndex, int endIndex) override
     {
