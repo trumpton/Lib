@@ -1,9 +1,9 @@
 #ifndef ATEXTEDIT_H
 #define ATEXTEDIT_H
 
-// QTBUG-148651: Qt gives a blank line in a text edit an empty text range, so a screen reader (NVDA, through a braille display)
-// shows the text of the line before it.  The workaround in atextedit.cpp is built while QTBUG148651FIX is defined here.
-// Comment out the define below to build without it.
+// QTBUG-148651: Qt's Windows UI Automation gives the line at a blank line the wrong range, so a screen reader (NVDA, through a
+// braille display) shows the line before it.  The fix is a patch to Qt's source (qtpatches/QTBUG-148651), used when this
+// define is set: ATextEdit then sets the property the patch looks for.  Comment out the define below to build without it.
 #define QTBUG148651FIX
 
 #include <QPlainTextEdit>

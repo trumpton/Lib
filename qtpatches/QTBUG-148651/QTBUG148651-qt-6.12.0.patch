@@ -1,0 +1,25 @@
+--- a/qtbase/src/plugins/platforms/windows/uiautomation/qwindowsuiatextrangeprovider.cpp	2026-12-01 17:23:04.003257111 +0000
++++ b/qtbase/src/plugins/platforms/windows/uiautomation/qwindowsuiatextrangeprovider.cpp	2026-12-01 17:23:04.034413611 +0000
+@@ -107,6 +107,22 @@
+         if (unit == TextUnit_Character) {
+             m_startOffset = qBound(0, m_startOffset, len - 1);
+             m_endOffset = m_startOffset + 1;
++        } else if (unit == TextUnit_Line && accessible->object()
++                   && accessible->object()->property("QTBUG148651Fix").toBool()) {
++            // QTBUG-148651: a line is the text from after the previous line break, up to and including its own
++            // line break.  The loops below treat a blank line's break as part of the line before it, and find the
++            // start of the line before a blank line.  Only objects with the QTBUG148651Fix property use this code.
++            QString text = textInterface->text(0, len);
++            int s = (m_startOffset >= 0 && m_startOffset < len) ? m_startOffset : len - 1;
++            while (s > 0 && text[s - 1] != QLatin1Char('\n'))
++                --s;
++            int e = s;
++            while (e < len && text[e] != QLatin1Char('\n'))
++                ++e;
++            if (e < len)
++                ++e;
++            m_startOffset = s;
++            m_endOffset = e;
+         } else {
+             QString text = textInterface->text(0, len);
+             const int start = m_startOffset >= 0 && m_startOffset < len
