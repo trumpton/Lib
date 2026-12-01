@@ -115,6 +115,17 @@ static void announceFocus(QWidget *w)
     QAccessible::updateAccessibility(&event) ;
 }
 
+// Qt deprecates QApplication::setActiveWindow, and suggests QWidget::activateWindow instead.  Here the call is kept as well as
+// activateWindow: the trace showed Qt's own active window still the main window after activateWindow, and a screen reader
+// follows that window.  So the call is kept, with its deprecation warning suppressed, and its behaviour is unchanged.
+static void setQtActiveWindow(QWidget *w)
+{
+QT_WARNING_PUSH
+QT_WARNING_DISABLE_DEPRECATED
+    QApplication::setActiveWindow(w) ;
+QT_WARNING_POP
+}
+
 // Makes an open modal dialog the active window, and gives the focus to its focus control (the one it had, or the first)
 static void activateDialog(QDialog *dlg)
 {
@@ -127,7 +138,7 @@ static void activateDialog(QDialog *dlg)
     dlg->activateWindow() ;
     // Qt's own active window is what a screen reader follows.  The trace showed it still the main window after the dialog was
     // made the foreground window, so it is set here as well.
-    QApplication::setActiveWindow(dlg) ;
+    setQtActiveWindow(dlg) ;
     dlg->raise() ;
     QWidget *target = dlg->focusWidget() ;
     if (!target || !dlg->isAncestorOf(target)) {
@@ -218,7 +229,7 @@ void showWindow(QWidget *w)
         QWidget *win = window.data() ;
         win->raise() ;
         win->activateWindow() ;
-        QApplication::setActiveWindow(win) ;
+        setQtActiveWindow(win) ;
 
         QWidget *target = win->focusWidget() ;
         if (!target || !win->isAncestorOf(target)) {
@@ -243,7 +254,7 @@ static void returnFocus(QWidget *w)
     forceForeground(w) ;
 #endif
     w->activateWindow() ;
-    QApplication::setActiveWindow(w) ;
+    setQtActiveWindow(w) ;
     w->raise() ;
 }
 
