@@ -46,18 +46,24 @@ gets Qt 6.12.0's own code, exactly as before.
 
    For a release build use `build_qwindows.bat release` (or just `build_qwindows.bat`).
 
-3. The plugin is copied to `out\debug\qwindowsd.dll` (or `out\release\qwindows.dll`).
+3. The plugin is copied to `out\debug\qwindowsd.dll` (or `out\release\qwindows.dll`), and to the overlay folder
+   `AccessibleApps\overlay\debug\platforms` (or `...\release\platforms`).
 
 ## Testing it with an application
 
-Keep Qt's own plugin, then put the patched one in its place. For the debug build of EasyNotepad:
+`dodebugbuild.bat`, `dobuild.bat` and `deploy.bat` each run `windeployqt`, which copies Qt's own plugin into the program
+folder. After that, each of them copies everything in the overlay folder over it. So the patched plugin is kept, and Qt's
+plugin is not put back:
 
 ```bash
-copy /y "bin-debug\platforms\qwindowsd.dll" "bin-debug\platforms\qwindowsd.dll.qt"
-copy /y "Lib\qtbug148651fix\out\debug\qwindowsd.dll" "bin-debug\platforms\qwindowsd.dll"
+build_qwindows.bat debug
+dodebugbuild.bat EasyNotepad
 ```
 
-To go back to Qt's plugin, copy `qwindowsd.dll.qt` back over `qwindowsd.dll`.
+Then run `bin-debug\EasyNotepad.exe`. For a release build, use `build_qwindows.bat release`, `dobuild.bat EasyNotepad`
+and `run.bat easynotepad`. `deploy.bat` copies the release overlay into the deploy tree the same way.
+
+To go back to Qt's plugin, delete the overlay folder (`AccessibleApps\overlay`) and run the build script again.
 
 Then test with NVDA and a braille display, on a file with blank lines. On the blank line, the cursor should now be shown
 at the start of the blank line, and the braille display should show that line, not the one before it.

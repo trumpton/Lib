@@ -7,6 +7,7 @@ rem
 rem Builds qwindows.pro in build\<config>\ and copies the plugin to out\<config>\:
 rem   release:  out\release\qwindows.dll
 rem   debug:    out\debug\qwindowsd.dll
+rem and into the overlay folder, AccessibleApps\overlay\<config>\platforms, which dodebugbuild, dobuild and deploy use
 rem
 rem Run winshell.bat first, from the AccessibleApps folder, in the same window (it finds Qt and sets up MSVC).
 rem Qt 6.12.0 (MSVC 2022, 64-bit) must be the Qt that winshell.bat finds.
@@ -63,15 +64,19 @@ if not defined SRC goto no_dll
 if not exist "%OUT%" mkdir "%OUT%"
 copy /y "%SRC%" "%OUT%\%DLLNAME%" >nul
 if errorlevel 1 goto failed
+rem the overlay: dodebugbuild, dobuild and deploy copy everything in it over the files that windeployqt has copied
+for %%I in ("%HERE%\..\..\overlay\%CFG%\platforms") do set "OVL=%%~fI"
+if not exist "%OVL%" mkdir "%OVL%"
+copy /y "%OUT%\%DLLNAME%" "%OVL%\%DLLNAME%" >nul
+if errorlevel 1 goto failed
 
 cd /d "%HERE%"
 echo.
 echo ================================================================
 echo BUILD SUCCEEDED: %OUT%\%DLLNAME%
 echo.
-echo To test it, copy %DLLNAME% into the platforms folder next to the application, after keeping
-echo a copy of Qt's own plugin there, for example:
-echo     copy /y "%OUT%\%DLLNAME%" "%%AA%%\bin-debug\platforms\"
+echo The plugin is also in the overlay folder, %OVL%
+echo dodebugbuild, dobuild and deploy copy it over Qt's plugin, so no manual copy is needed.
 echo ================================================================
 exit /b 0
 
