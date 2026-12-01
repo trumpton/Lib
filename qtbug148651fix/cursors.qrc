@@ -1,8 +1,5 @@
 <!DOCTYPE RCC><RCC version="1.0">
-<!-- Resources of the Qt Windows platform plugin (from the Qt 6.12.0 CMakeLists.txt) -->
-<qresource prefix="/qt-project.org/windows/openglblacklists">
-    <file alias="default.json">src/openglblacklists/default.json</file>
-</qresource>
+<!-- Resource name cursors (Q_INIT_RESOURCE(cursors) in qwindowscursor.cpp) -->
 <qresource prefix="/qt-project.org/windows/cursors">
     <file>src/images/closedhandcursor_32.png</file>
     <file>src/images/closedhandcursor_48.png</file>

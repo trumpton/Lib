@@ -19,7 +19,7 @@ INCLUDEPATH += src 3rdparty
 
 SOURCES += $$files($$PWD/src/*.cpp, true)
 HEADERS += $$files($$PWD/src/*.h, true)
-RESOURCES += qwindows.qrc
+RESOURCES += openglblacklists.qrc cursors.qrc
 
 LIBS += advapi32.lib dwmapi.lib gdi32.lib uxtheme.lib imm32.lib ole32.lib oleaut32.lib setupapi.lib \
         shell32.lib shlwapi.lib user32.lib winmm.lib winspool.lib wtsapi32.lib shcore.lib comdlg32.lib \

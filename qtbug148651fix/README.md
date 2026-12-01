@@ -14,7 +14,8 @@ The bug and the patch are explained in issue #6 of EasyNotepad, and in `..\qtpat
 | `3rdparty\wintab.h`, `pktdef.h` | Qt 6.12.0's wintab headers, needed by the tablet code. |
 | `3rdparty\vulkan\` | The Khronos Vulkan 1.3.275 headers (Apache-2.0), needed by the Vulkan code in the plugin. Qt's archive does not include them. |
 | `qwindows.pro` | The qmake project for the plugin. |
-| `qwindows.qrc` | The plugin's resources (the cursor images and the OpenGL blacklist), as in Qt's own build. |
+| `openglblacklists.qrc` | The OpenGL blacklist resource, named `openglblacklists` as in Qt's own build (the code calls `Q_INIT_RESOURCE(openglblacklists)`). |
+| `cursors.qrc` | The cursor images, named `cursors` as in Qt's own build (the code calls `Q_INIT_RESOURCE(cursors)`). |
 | `build_qwindows.bat` | Builds the plugin from the command line. |
 
 The only difference from Qt's own source is the fix. It is compared against the original file in the patch file in
