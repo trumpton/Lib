@@ -1,5 +1,6 @@
 #include "accessibledaterangeedit.h"
 #include <QApplication>
+#include <QTimeZone>
 #include "alertsound.h"
 
 AccessibleDateRangeEdit::AccessibleDateRangeEdit(QWidget *parent) :
@@ -7,6 +8,7 @@ AccessibleDateRangeEdit::AccessibleDateRangeEdit(QWidget *parent) :
 {
     pos=0 ;
     monthdelta=-1 ;
+    dateonly=false ;
     dateprefix = "ddd " ;
     dateformat =  dateprefix + "dd/MMM/yyyy hh:mm" ;
     format = dateformat ;
@@ -20,6 +22,14 @@ AccessibleDateRangeEdit::AccessibleDateRangeEdit(QWidget *parent) :
 //
 void AccessibleDateRangeEdit::setDateTime(QDateTime newdatetime, int dur)
 {
+    if (dateonly) {
+        // A date only: the UTC midnight of its day, so that the day shown is the day kept in any zone
+        datetime = newdatetime.toUTC() ;
+        duration = -1 ;
+        format = dateformat ;
+        updateDateText() ;
+        return ;
+    }
     datetime = newdatetime.toLocalTime() ;
     duration = dur ;
     format = dateformat ;
@@ -32,6 +42,14 @@ QDateTime& AccessibleDateRangeEdit::getDateTime()
     return datetime ;
 }
 
+// A date only shows the day, month and year, with no time and no duration.  The date is kept as its UTC midnight.
+void AccessibleDateRangeEdit::setDateOnly(bool on)
+{
+    dateonly = on ;
+    dateformat = on ? dateprefix + "dd/MMM/yyyy" : dateprefix + "dd/MMM/yyyy hh:mm" ;
+    setDateTime(datetime) ;
+}
+
 int AccessibleDateRangeEdit::getDuration()
 {
     return duration ;
@@ -40,7 +58,7 @@ int AccessibleDateRangeEdit::getDuration()
 // Private
 void AccessibleDateRangeEdit::updateDateText()
 {
-    datetext = datetime.toLocalTime().toString(dateformat) ;
+    datetext = (dateonly ? datetime : datetime.toLocalTime()).toString(dateformat) ;
     durationtext = "" ;
 
     if (duration>=0) {
@@ -263,6 +281,7 @@ void AccessibleDateRangeEdit::keyPressEvent(QKeyEvent *event)
 
             // Work out the new time, and cursor position
             newtime = QDateTime::fromString(datetext.mid(dateprefix.size()), dateformat.mid(dateprefix.size())) ;
+            if (dateonly && newtime.isValid()) newtime = QDateTime(newtime.date(), QTime(0,0), QTimeZone::utc()) ;
             if (newpos<(dateformat.size())) {
                 newpos++ ;
                 if (newpos<(format.size()) && !(format.at(newpos).isLetter())) newpos++ ;

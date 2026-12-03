@@ -13,6 +13,7 @@ class AccessibleDateRangeEdit : public QLineEdit
 
 private:
     int pos ;
+    bool dateonly ;                 // A date only (no time, no duration), kept as the UTC midnight of its day
     int monthdelta ;
     QDateTime datetime ;
     int duration ;
@@ -25,6 +26,7 @@ private:
 public:
     explicit AccessibleDateRangeEdit(QWidget *parent = 0);
     void setDateTime(QDateTime newdatetime, int dur=-1) ;
+    void setDateOnly(bool on) ;      // Shows a date only (day, month, year) and gives its UTC midnight; on: no time and no duration
     void setRange(QDateTime& from, QDateTime& to) ;
     int getDuration() ;
     QDateTime& getDateTime() ;
